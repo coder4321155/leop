@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NADRA — Center Locator</title>
+<!-- Supabase CDN Added Here -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght=500;700&family=Inter:wght=400;500;600;700&family=JetBrains+Mono:wght=400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#0f1a2b;
+    --ink-2:#182541;
+    --paper:#eaeef2;
+    --card:#ffffff;
+    --green:#0e7a4a;
+    --green-ink:#0a5c38;
+    --blue:#1f4e8c;
+    --purple:#5b3aa8;
+    --purple-bg:#efe9fb;
+    --alert:#c23b3b;
+    --alert-bg:#fbe8e6;
+    --line:#dadfe6;
+    --muted:#69707c;
+    --mono:'JetBrains Mono',monospace;
+    --display:'Space Grotesk',sans-serif;
+    --body:'Inter',sans-serif;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;font-family:var(--body);color:var(--ink);background:var(--paper);}
+  a{color:inherit;}
+  ::selection{background:var(--green);color:#fff;}
+
+  header{background:var(--ink);color:#fff;padding:18px 44px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:60;}
+  .brand{display:flex;align-items:center;gap:10px;font-family:var(--display);font-weight:700;font-size:18px;}
+  .brand .pin{width:26px;height:26px;border-radius:6px;background:var(--green);display:flex;align-items:center;justify-content:center;font-size:12px;color:#fff;}
+  nav{display:flex;gap:30px;font-size:13.5px;}
+  nav a{opacity:.75;transition:opacity .15s;}
+  nav a:hover, nav a.active{opacity:1;}
+  nav a.active{border-bottom:2px solid var(--green);padding-bottom:4px;}
+
+  .hero{background:var(--ink);color:#fff;padding:64px 44px 90px;display:grid;grid-template-columns:1.1fr .9fr;gap:40px;align-items:center;}
+  .dispatch-tag{font-family:var(--mono);font-size:12px;letter-spacing:1.5px;color:var(--green);display:flex;align-items:center;gap:8px;margin-bottom:18px;}
+  .dispatch-tag::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 0 4px rgba(14,122,74,.25);}
+  h1{font-family:var(--display);font-weight:700;font-size:46px;line-height:1.05;letter-spacing:-.5px;margin:0 0 16px;}
+  h1 .accent{color:var(--green);}
+  .hero p.sub{color:#aab0c4;font-size:15.5px;max-width:440px;line-height:1.6;margin:0 0 30px;}
+
+  .search-bar{display:flex;align-items:center;background:#fff;border-radius:12px;padding:6px 6px 6px 18px;max-width:520px;box-shadow:0 20px 40px rgba(0,0,0,.35);}
+  .search-bar input{flex:1;border:none;outline:none;font-size:14.5px;padding:12px 0;font-family:var(--body);color:var(--ink);}
+  .search-bar input::placeholder{color:#9aa0a8;}
+  .search-bar button{background:var(--green);border:none;color:#fff;font-weight:700;font-size:13.5px;padding:12px 22px;border-radius:8px;cursor:pointer;transition:background .15s;}
+  .search-bar button:hover{background:var(--green-ink);}
+
+  .try-row{margin-top:16px;font-family:var(--mono);font-size:12px;color:#8b93a1;display:flex;gap:10px;flex-wrap:wrap;align-items:center;}
+  .chip{border:1px solid #333a4a;padding:5px 12px;border-radius:6px;cursor:pointer;color:#cfd3db;transition:.15s;}
+  .chip:hover{border-color:var(--green);color:#fff;}
+
+  .route-card{background:var(--ink-2);border:1px solid #2a3a55;border-radius:16px;padding:22px;}
+  .route-card .head{display:flex;justify-content:space-between;font-family:var(--mono);font-size:11px;color:#7d84a0;margin-bottom:14px;}
+  .route-card svg{width:100%;height:auto;display:block;}
+  .route-dash{stroke-dasharray:6 6;animation:dash 2.2s linear infinite;}
+  @keyframes dash{to{stroke-dashoffset:-48;}}
+  @media (prefers-reduced-motion: reduce){.route-dash{animation:none;}}
+
+  .tabs-wrap{background:var(--card);border-bottom:1px solid var(--line);padding:16px 44px;}
+  .tabs{display:flex;gap:10px;max-width:1280px;margin:0 auto;flex-wrap:wrap;}
+  .tab{display:flex;align-items:center;gap:8px;padding:9px 16px;border-radius:8px;font-size:13.5px;font-weight:500;border:1px solid var(--line);cursor:pointer;background:#fff;transition:.15s;}
+  .tab .dot{width:8px;height:8px;border-radius:50%;background:#999;}
+  .tab[data-type="cnic"] .dot{background:var(--green);}
+  .tab[data-type="verisys"] .dot{background:var(--blue);}
+  .tab[data-type="mega"] .dot{background:var(--purple);}
+  .tab[data-type="mobile"] .dot{background:#c98a1b;}
+  .tab:hover{border-color:#bbb;}
+  .tab.active{background:var(--ink);color:#fff;border-color:var(--ink);}
+  .tab.active .dot{background:var(--green);}
+
+  .content{max-width:1280px;margin:0 auto;padding:34px 44px 70px;display:flex;gap:26px;align-items:flex-start;}
+  .sidebar{width:260px;flex-shrink:0;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px;}
+  .sidebar h3{font-family:var(--mono);font-size:11.5px;letter-spacing:1px;text-transform:uppercase;color:var(--muted);margin:0 0 16px;}
+  .filter-group{margin-bottom:20px;}
+  .filter-group .glabel{font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);display:block;margin-bottom:9px;}
+  .pill-row{display:flex;gap:7px;flex-wrap:wrap;}
+  .pill-btn{border:1px solid var(--line);background:#fff;padding:6px 13px;border-radius:7px;font-size:12.5px;cursor:pointer;}
+  .pill-btn.active{background:var(--ink);border-color:var(--ink);color:#fff;}
+  .toggle-row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;font-size:13.5px;border-top:1px dashed var(--line);}
+  .switch{position:relative;width:36px;height:20px;flex-shrink:0;}
+  .switch input{opacity:0;width:0;height:0;}
+  .slider{position:absolute;inset:0;background:#d8dade;border-radius:999px;transition:.2s;cursor:pointer;}
+  .slider::before{content:"";position:absolute;width:14px;height:14px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s;}
+  input:checked + .slider{background:var(--green);}
+  input:checked + .slider::before{transform:translateX(16px);}
+
+  .help-box{margin-top:14px;background:var(--paper);border:1px dashed #c3c8cf;border-radius:10px;padding:14px;font-family:var(--mono);}
+  .help-box .l1{font-size:10.5px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);margin-bottom:6px;}
+  .help-box .l2{font-size:12.5px;color:var(--ink);margin-bottom:6px;}
+  .help-box .l3{font-size:14px;font-weight:700;color:var(--green-ink);}
+
+  .results{flex:1;min-width:0;}
+  .results-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:16px;}
+  .results-head h2{font-family:var(--display);font-size:19px;margin:0;}
+  .results-head span{font-family:var(--mono);font-size:12px;color:var(--muted);}
+
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;}
+  @media(max-width:1020px){.grid{grid-template-columns:repeat(2,1fr);}}
+  @media(max-width:700px){.grid{grid-template-columns:1fr;}.content{flex-direction:column;}.sidebar{width:100%;}.hero{grid-template-columns:1fr;}}
+
+  .stub{background:var(--card);border-radius:12px;position:relative;box-shadow:0 1px 0 var(--line);display:flex;flex-direction:column;transition:transform .18s, box-shadow .18s;}
+  .stub:hover{transform:translateY(-3px) rotate(-.3deg);box-shadow:0 14px 30px rgba(15,26,43,.12);}
+  .stub-top{padding:16px 18px 14px;position:relative;}
+  .perf{position:absolute;left:0;right:0;bottom:-6px;height:12px;background-image:radial-gradient(circle 6px, var(--paper) 6px, transparent 6.5px);background-size:20px 12px;background-repeat:repeat-x;background-position:left center;}
+  .stub-head{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px;}
+  .code{font-family:var(--mono);font-size:10.5px;color:var(--muted);letter-spacing:.5px;}
+  .type-tag{font-family:var(--mono);font-size:10px;text-transform:uppercase;letter-spacing:.6px;font-weight:700;padding:4px 8px;border-radius:5px;}
+  .type-tag.cnic{background:#e2f3e9;color:var(--green-ink);}
+  .type-tag.verisys{background:#e3ebf6;color:var(--blue);}
+  .type-tag.mega{background:var(--purple-bg);color:var(--purple);}
+  .type-tag.mobile{background:#fbf0dc;color:#a06a10;}
+  .stub h3{font-family:var(--display);font-size:16px;margin:0 0 6px;}
+  .stub .loc{font-size:12px;color:var(--muted);margin-bottom:8px;}
+  .stub .addr{font-size:13px;color:#3a3f47;line-height:1.45;min-height:38px;margin-bottom:10px;}
+  .stub .meta{font-family:var(--mono);font-size:11.5px;color:#454a52;display:flex;flex-direction:column;gap:4px;margin-bottom:10px;}
+  .status-row{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;}
+  .status-row .sig{width:8px;height:8px;border-radius:50%;}
+  .status-row.open{color:var(--green-ink);}
+  .status-row.open .sig{background:var(--green);box-shadow:0 0 0 3px #e2f3e9;}
+  .status-row.closed{color:var(--alert);}
+  .status-row.closed .sig{background:var(--alert);box-shadow:0 0 0 3px var(--alert-bg);}
+
+  .stub-bottom{padding:14px 18px 16px;display:flex;flex-direction:column;gap:10px;}
+  .services{font-size:11.5px;color:var(--muted);}
+  .stub-actions{display:flex;gap:8px;}
+  .abtn{flex:1;text-align:center;padding:9px 0;border-radius:7px;font-size:12.5px;font-weight:600;cursor:pointer;}
+  .abtn.maps{background:var(--ink);color:#fff;}
+  .abtn.dir{background:var(--green);color:#fff;}
+  .abtn.maps:hover{background:var(--ink-2);}
+  .abtn.dir:hover{background:var(--green-ink);}
+
+  .empty{grid-column:1/-1;text-align:center;padding:70px 20px;color:var(--muted);font-family:var(--mono);font-size:13.5px;}
+  .empty b{color:var(--ink);}
+
+  footer{text-align:center;padding:26px;color:var(--muted);font-size:12px;font-family:var(--mono);border-top:1px solid var(--line);background:var(--card);}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand"><div class="pin">◆</div>NADRA</div>
+  <nav>
+<a href="leopards-locator.html">Leopard Office</a>
+<a href="nadra-locator.html" class="active">Nadra Office</a>
+<a href="leopards-self-collection.html">Self Collection</a>
+  </nav>
+</header>
+
+<section class="hero">
+  <div>
+    <div class="dispatch-tag">CENTER NETWORK · LIVE STATUS</div>
+    <h1>Find your nearest<br><span class="accent">NADRA center.</span></h1>
+    <p class="sub">CNIC, family registration, and Verisys centers nationwide. Search by city, area, or center name to check hours before you go.</p>
+    <div class="search-bar">
+      <input id="searchInput" type="text" placeholder="Search city, area, or center name...">
+      <button id="searchBtn">Search</button>
+    </div>
+    <div class="try-row">
+      <span>TRY —</span>
+      <span class="chip" data-q="Karachi">Karachi</span>
+      <span class="chip" data-q="Blue Area">Blue Area</span>
+      <span class="chip" data-q="Mega">Mega Center</span>
+      <span class="chip" data-q="Verisys">Verisys</span>
+      <span class="chip" id="clearChip">Clear ✕</span>
+    </div>
+  </div>
+
+  <div class="route-card">
+    <div class="head"><span>ROUTE PREVIEW</span><span>3 STOPS NEARBY</span></div>
+    <svg viewBox="0 0 360 220">
+      <line x1="40" y1="180" x2="140" y2="80" stroke="#37456a" stroke-width="2" class="route-dash"/>
+      <line x1="40" y1="180" x2="230" y2="130" stroke="#37456a" stroke-width="2" class="route-dash"/>
+      <line x1="40" y1="180" x2="290" y2="50" stroke="#37456a" stroke-width="2" class="route-dash"/>
+      <circle cx="40" cy="180" r="7" fill="#0e7a4a"/>
+      <text x="52" y="184" fill="#fff" font-size="11" font-family="JetBrains Mono">YOU</text>
+      <circle cx="140" cy="80" r="5" fill="#1f4e8c"/>
+      <circle cx="230" cy="130" r="5" fill="#5b3aa8"/>
+      <circle cx="290" cy="50" r="5" fill="#c98a1b"/>
+      <text x="150" y="76" fill="#9aa2b8" font-size="9" font-family="JetBrains Mono">0.8km</text>
+      <text x="240" y="126" fill="#9aa2b8" font-size="9" font-family="JetBrains Mono">1.4km</text>
+      <text x="300" y="46" fill="#9aa2b8" font-size="9" font-family="JetBrains Mono">2.1km</text>
+    </svg>
+  </div>
+</section>
+
+<div class="tabs-wrap">
+  <div class="tabs" id="tabs">
+    <div class="tab active" data-type="all"><span class="dot"></span>All centers</div>
+    <div class="tab" data-type="cnic"><span class="dot"></span>CNIC / B-Form</div>
+    <div class="tab" data-type="verisys"><span class="dot"></span>Verisys</div>
+    <div class="tab" data-type="mega"><span class="dot"></span>Mega centers</div>
+    <div class="tab" data-type="mobile"><span class="dot"></span>Mobile van</div>
+  </div>
+</div>
+
+<div class="content">
+  <aside class="sidebar">
+    <h3>Quick filters</h3>
+    <div class="filter-group">
+      <span class="glabel">Province</span>
+      <div class="pill-row" id="provinceRow">
+        <div class="pill-btn active" data-prov="All">All</div>
+        <div class="pill-btn" data-prov="Sindh">Sindh</div>
+        <div class="pill-btn" data-prov="Punjab">Punjab</div>
+        <div class="pill-btn" data-prov="ICT">ICT</div>
+        <div class="pill-btn" data-prov="KPK">KPK</div>
+      </div>
+    </div>
+    <div class="toggle-row"><span>Open now</span><label class="switch"><input type="checkbox" id="openNow"><span class="slider"></span></label></div>
+    <div class="toggle-row"><span>Accepts walk-ins</span><label class="switch"><input type="checkbox" id="hours24"><span class="slider"></span></label></div>
+    <div class="help-box">
+      <div class="l1">Need help?</div>
+      <div class="l2">Helpline is open 24/7.</div>
+      <div class="l3">1777</div>
+    </div>
+  </aside>
+
+  <main class="results">
+    <div class="results-head">
+      <h2 id="resultCount">0 centers found</h2>
+      <span>SYNCED JUST NOW</span>
+    </div>
+    <div class="grid" id="grid"></div>
+  </main>
+</div>
+
+<footer>NADRA CENTER NETWORK · DEMO UI FOR REFERENCE ONLY</footer>
+
+<script>
+// Supabase Project Initialization
+const SUPABASE_URL = "https://putudkdteecblracfvk.supabase.co";
+const SUPABASE_KEY = "sb_publishable_JOxQlxgIjXA7Y_3TaqhxqQ_xzsI7Eln";
+const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+// Empty local state loaded dynamically
+let offices = [];
+
+const grid = document.getElementById('grid');
+const resultCount = document.getElementById('resultCount');
+const searchInput = document.getElementById('searchInput');
+const tabs = document.querySelectorAll('.tab');
+const provPills = document.querySelectorAll('.pill-btn');
+const openNow = document.getElementById('openNow');
+const hours24 = document.getElementById('hours24');
+
+let state = { q:"", type:"all", prov:"All", openOnly:false, h24Only:false };
+
+// Helper to translate type codes to user-friendly labels
+function getTypeLabel(type) {
+  switch (type) {
+    case 'cnic': return 'CNIC / B-Form';
+    case 'verisys': return 'Verisys';
+    case 'mega': return 'Mega Center';
+    case 'mobile': return 'Mobile Van';
+    default: return type.toUpperCase();
+  }
+}
+
+// Fetch Nadra offices dynamically from Supabase
+async function fetchOffices() {
+  try {
+    const { data, error } = await supabaseClient
+      .from('offices')
+      .select('*')
+      .eq('network', 'nadra');
+
+    if (error) throw error;
+
+    // Map database properties to local state schema
+    offices = data.map(o => ({
+      code: o.code,
+      name: o.name,
+      type: o.type,
+      typeLabel: getTypeLabel(o.type),
+      city: o.city,
+      prov: o.prov,
+      addr: o.addr,
+      phone: o.phone,
+      hours: o.hours,
+      open: o.is_open,
+      is24: o.is24,
+      services: o.services || ""
+    }));
+
+    render();
+  } catch (err) {
+    console.error("Error loading offices from Supabase:", err.message);
+    grid.innerHTML = `<div class="empty">Error connecting to database.<br>Please try reloading.</div>`;
+  }
+}
+
+function render(){
+  const q = state.q.trim().toLowerCase();
+  const filtered = offices.filter(o=>{
+    if(state.type!=="all" && o.type!==state.type) return false;
+    if(state.prov!=="All" && o.prov!==state.prov) return false;
+    if(state.openOnly && !o.open) return false;
+    if(state.h24Only && !o.is24) return false;
+    if(q){
+      const hay = (o.name+" "+o.city+" "+o.prov+" "+o.addr+" "+o.typeLabel+" "+o.code).toLowerCase();
+      if(!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  resultCount.textContent = filtered.length + (filtered.length===1?" center found":" centers found");
+
+  if(filtered.length===0){
+    grid.innerHTML = `<div class="empty">NO MATCH FOR <b>"${state.q||'CURRENT FILTERS'}"</b><br>Try a different city, area, or clear a filter.</div>`;
+    return;
+  }
+
+  grid.innerHTML = filtered.map(o=>`
+    <div class="stub">
+      <div class="stub-top">
+        <div class="stub-head">
+          <span class="code">#${o.code}</span>
+          <span class="type-tag ${o.type}">${o.typeLabel}</span>
+        </div>
+        <h3>${o.name}</h3>
+        <div class="loc">${o.city}, ${o.prov}</div>
+        <div class="addr">${o.addr}</div>
+        <div class="meta">
+          <span>TEL &nbsp;${o.phone}</span>
+          <span>HRS &nbsp;${o.hours}</span>
+        </div>
+        <div class="status-row ${o.open?'open':'closed'}"><span class="sig"></span>${o.open?'Open now':'Closed'}</div>
+        <div class="perf"></div>
+      </div>
+      <div class="stub-bottom">
+        <div class="services">${o.services}</div>
+        <div class="stub-actions">
+          <div class="abtn maps" onclick="window.open('https://www.google.com/maps/search/${encodeURIComponent(o.name+' '+o.city)}','_blank')">Maps</div>
+          <div class="abtn dir" onclick="window.open('https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(o.name+' '+o.city)}','_blank')">Directions</div>
+        </div>
+      </div>
+    </div>
+  `).join("");
+}
+
+searchInput.addEventListener('input', e=>{ state.q = e.target.value; render(); });
+document.getElementById('searchBtn').addEventListener('click', render);
+searchInput.addEventListener('keydown', e=>{ if(e.key==='Enter') render(); });
+
+document.querySelectorAll('.chip[data-q]').forEach(c=>{
+  c.addEventListener('click', ()=>{ searchInput.value = c.dataset.q; state.q = c.dataset.q; render(); });
+});
+document.getElementById('clearChip').addEventListener('click', ()=>{ searchInput.value=""; state.q=""; render(); });
+
+tabs.forEach(t=>{
+  t.addEventListener('click', ()=>{
+    tabs.forEach(x=>x.classList.remove('active'));
+    t.classList.add('active');
+    state.type = t.dataset.type;
+    render();
+  });
+});
+
+provPills.forEach(p=>{
+  p.addEventListener('click', ()=>{
+    provPills.forEach(x=>x.classList.remove('active'));
+    p.classList.add('active');
+    state.prov = p.dataset.prov;
+    render();
+  });
+});
+
+openNow.addEventListener('change', e=>{ state.openOnly = e.target.checked; render(); });
+hours24.addEventListener('change', e=>{ state.h24Only = e.target.checked; render(); });
+
+// Load real data on launch
+fetchOffices();
+</script>
+
+</body>
+</html>
